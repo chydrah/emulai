@@ -1,0 +1,38 @@
+name: Emulai · Verificar infraestructura Windows x64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Compilar y probar una biblioteca temporal
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ARCH -ne 'X64') { throw 'El runner debe ser x64.' }
+
+          rustup target add x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $project = Join-Path $env:RUNNER_TEMP 'emulai-infra-probe'
+          cargo new --lib --vcs none --name emulai_infra_probe "$project"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Push-Location $project
+          try {
+            cargo generate-lockfile --offline
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cargo test --locked --offline --target x86_64-pc-windows-msvc
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+          }
+
+          'Infraestructura validada: Cargo ejecutó las pruebas en Windows x64.' |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
