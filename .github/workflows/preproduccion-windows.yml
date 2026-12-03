@@ -50,6 +50,47 @@ jobs:
           $directory = Join-Path $env:LOCALAPPDATA "Emulai/preproduccion/$env:VERSION"
           "directory=$directory" >> $env:GITHUB_OUTPUT
 
+      - name: Verificar el arranque del candidato
+        timeout-minutes: 2
+        shell: pwsh
+        env:
+          CANDIDATE_DIR: ${{ steps.build.outputs.directory }}
+          BINARY: ${{ inputs.binary }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:CANDIDATE_DIR "$env:BINARY.exe"
+          $manifestPath = Join-Path $env:CANDIDATE_DIR 'candidato.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $before = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          if ($before -ine $manifest.sha256) { throw 'El binario no coincide con el manifiesto.' }
+
+          $info = [System.Diagnostics.ProcessStartInfo]::new($exe)
+          $info.WorkingDirectory = $env:CANDIDATE_DIR
+          $info.UseShellExecute = $false
+          $info.RedirectStandardOutput = $true
+          $info.RedirectStandardError = $true
+          $info.ArgumentList.Add('--version')
+          $process = [System.Diagnostics.Process]::Start($info)
+          try {
+            # Drenar ambas salidas sin publicar el contenido en el log.
+            $stdout = $process.StandardOutput.BaseStream.CopyToAsync([System.IO.Stream]::Null)
+            $stderr = $process.StandardError.BaseStream.CopyToAsync([System.IO.Stream]::Null)
+            if (-not $process.WaitForExit(30000)) {
+              $process.Kill($true)
+              throw 'El candidato no terminó en 30 segundos.'
+            }
+            if ($process.ExitCode -ne 0) { throw "El candidato terminó con código $($process.ExitCode)." }
+            if (-not [System.Threading.Tasks.Task]::WaitAll(@($stdout, $stderr), 5000)) {
+              throw 'El candidato dejó abiertos sus canales de salida.'
+            }
+          } finally {
+            $process.Dispose()
+          }
+
+          $after = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          if ($after -cne $before) { throw 'El binario cambió durante la prueba.' }
+          Write-Output 'Arranque comprobado: --version terminó con código 0.'
+
       - name: Guardar binario y manifiesto
         uses: actions/upload-artifact@v4
         with:
