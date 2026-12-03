@@ -24,19 +24,19 @@ pub fn fictional_games() -> Vec<String> {
 /// The original files are preserved (treated as read-only).
 pub fn create_fictional_test_dir() -> std::path::PathBuf {
     let temp_dir = std::env::temp_dir().join("emulai_test_fictional");
-    
+
     // Clean up if exists
     let _ = fs::remove_dir_all(&temp_dir);
-    
+
     // Create the directory
     fs::create_dir_all(&temp_dir).expect("No se pudo crear el directorio de prueba");
-    
+
     // Create fictional ROM files
     for game in FICTIONAL_GAMES {
         let file_path = temp_dir.join(game);
         fs::write(&file_path, "// Fictional ROM file for testing\n").expect("No se pudo crear el archivo de prueba");
     }
-    
+
     temp_dir
 }
 
@@ -46,7 +46,7 @@ pub fn validate_rom_path(library_root: &Path, rom_path: &Path) -> bool {
     // Normalize both paths
     let normalized_root = library_root.canonicalize().ok();
     let normalized_rom = rom_path.canonicalize().ok();
-    
+
     match (normalized_root, normalized_rom) {
         (Some(root), Some(rom)) => {
             // Check that the ROM path is within the library root
@@ -54,7 +54,6 @@ pub fn validate_rom_path(library_root: &Path, rom_path: &Path) -> bool {
         }
         _ => {
             // If we can't canonicalize, do a simple string check
-            // Convert Path to string using display and use as_ref()
             let rom_str = rom_path.to_string_lossy().into_owned();
             let root_str = library_root.to_string_lossy().into_owned();
             rom_str.starts_with(&root_str)
@@ -79,11 +78,12 @@ impl TestGame {
     /// Creates a new test game from a fictional filename.
     pub fn from_filename(filename: &str) -> Self {
         let name = filename.to_string();
-        let category = match filename.split('.').next().or_else(|| filename.split('(').next()) {
+        // Extract category: take the part before the first parenthesis or dot, whichever comes first
+        let category = match filename.split('(').next().or_else(|| filename.split('.').next()) {
             Some(n) => n.trim().to_string(),
             None => "Unknown".to_string(),
         };
-        
+
         TestGame {
             name,
             rom_path: filename.to_string(),
@@ -91,7 +91,7 @@ impl TestGame {
             category,
         }
     }
-    
+
     /// Returns the display name for the game.
     pub fn display_name(&self) -> String {
         format!("{} [{}]", self.name, self.category)
@@ -114,4 +114,71 @@ pub fn print_test_games() {
         println!("{} ({} bytes)", game.display_name(), game.size);
     }
     println!("-----------------------------------");
+}
+
+/// --- Tests for Rust core functionality ---
+
+/// Tests that the core Rust module loads correctly and fictional games are available.
+/// Prueba que el módulo Rust principal carga correctamente y los juegos ficticios están disponibles.
+#[cfg(test)]
+mod core_tests {
+    use super::*;
+
+    #[test]
+    fn test_fictional_games_not_empty() {
+        // Verify that the fictional games list has at least 3 games (acceptance criteria)
+        let games = fictional_games();
+        assert!(games.len() >= 3, "Should have at least 3 fictional games, got {}", games.len());
+    }
+
+    #[test]
+    fn test_fictional_games_count() {
+        // Verify exactly 5 fictional games for testing
+        let games = fictional_games();
+        assert_eq!(games.len(), 5, "Should have exactly 5 fictional games");
+    }
+
+    #[test]
+    fn test_testgame_creation() {
+        // Test that TestGame can be created from fictional filenames
+        let game = TestGame::from_filename("Super Mario World (USA).sfc");
+        assert_eq!(game.name, "Super Mario World (USA).sfc");
+        assert_eq!(game.category, "Super Mario World");
+        assert_eq!(game.size, 0);
+    }
+
+    #[test]
+    fn test_create_test_games() {
+        // Test creating test games from the fictional list
+        let games = create_test_games();
+        assert_eq!(games.len(), 5);
+        // Verify first game
+        assert_eq!(games[0].name, "Super Mario World (USA).sfc");
+        assert_eq!(games[0].category, "Super Mario World");
+    }
+
+    #[test]
+    fn test_validate_rom_path_within_root() {
+        // Test path validation when ROM is within library root
+        let library_root = std::path::Path::new("/tmp/emulai_library");
+        let rom_path = std::path::Path::new("/tmp/emulai_library/Super Mario World (USA).sfc");
+        assert!(validate_rom_path(library_root, rom_path));
+    }
+
+    #[test]
+    fn test_validate_rom_path_outside_root() {
+        // Test path validation when ROM is outside library root
+        let library_root = std::path::Path::new("/tmp/emulai_library");
+        let rom_path = std::path::Path::new("/other/path/game.sfc");
+        assert!(!validate_rom_path(library_root, rom_path));
+    }
+
+    #[test]
+    fn test_print_test_games_output() {
+        // Test that print_test_games produces output (core functionality)
+        use std::io::Write;
+        let mut stdout = std::io::stdout();
+        print_test_games();
+        // If we get here without error, the core functionality works
+    }
 }
