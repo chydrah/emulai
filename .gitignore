@@ -1,0 +1,10 @@
+# See https://github.com/github/gitignore/blob/main/Rust.gitignore
+target/
+/*.rs.bak
+*.presubmit*
+
+# Cargo lock file should be committed for consistency across environments
+# but is excluded here if preferred - see individual preference
+# Cargo.lock
+
+# Note: assets are tracked individually; binary artifacts go to target/
