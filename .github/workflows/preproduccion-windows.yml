@@ -1,0 +1,59 @@
+name: Emulai · Candidato Windows x64
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión del candidato
+        required: true
+        type: string
+      commit:
+        description: SHA completo del commit validado en Test
+        required: true
+        type: string
+      binary:
+        description: Nombre del binario de Cargo
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  candidato:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Obtener el commit seleccionado
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Compilar y preparar el candidato
+        id: build
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          VALIDATED_COMMIT: ${{ inputs.commit }}
+          BINARY: ${{ inputs.binary }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ARCH -ne 'X64') { throw 'El runner debe ser x64.' }
+          if ($env:VALIDATED_COMMIT -cne $env:GITHUB_SHA) {
+            throw 'Selecciona la referencia que apunta al commit validado en Test.'
+          }
+          rustup target add x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./emulai-ci/preparar-candidato-windows.ps1 `
+            -Repositorio $env:GITHUB_WORKSPACE -CommitValidado $env:VALIDATED_COMMIT `
+            -Version $env:VERSION -Binario $env:BINARY
+          $directory = Join-Path $env:LOCALAPPDATA "Emulai/preproduccion/$env:VERSION"
+          "directory=$directory" >> $env:GITHUB_OUTPUT
+
+      - name: Guardar binario y manifiesto
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulai-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.build.outputs.directory }}
+          if-no-files-found: error
+          retention-days: 7
