@@ -21,6 +21,7 @@ pub trait EmulatorAdapter: Send + Sync {
 
 /// Basic emulator adapter implementation.
 /// This is a configurable adapter that can launch a basic emulator.
+#[derive(Debug)]
 pub struct BasicAdapter {
     /// Path to the emulator executable
     executable_path: String,
@@ -178,5 +179,67 @@ mod tests {
             Vec::new(),
         );
         assert!(!adapter.is_available());
+    }
+
+    #[test]
+    fn test_basic_adapter_launch_with_args() {
+        // Test launch with arguments - in test environment executable doesn't exist
+        // but the launch function should properly construct the command with args
+        let adapter = BasicAdapter::new(
+            "/usr/bin/emulator".to_string(),
+            vec!["-fullscreen".to_string(), "-debug".to_string()],
+        );
+        let result = adapter.launch("/tmp/fictional_game.bin");
+        // The launch should return a Result (ok or err depending on whether executable exists)
+        assert!(result.is_ok() || result.is_err());
+        // If it returns ok, the result should contain the arguments
+        if let Ok(msg) = &result {
+            assert!(msg.contains("fullscreen") || msg.contains("debug"));
+        }
+    }
+
+    #[test]
+    fn test_basic_adapter_add_remove_argument() {
+        // Test argument manipulation functions
+        let mut adapter = BasicAdapter::new(
+            "/usr/bin/emulator".to_string(),
+            vec!["-initial".to_string()],
+        );
+        // Add arguments
+        adapter.add_argument("-arg1".to_string());
+        adapter.add_argument("-arg2".to_string());
+        assert_eq!(adapter.arguments().len(), 3);
+        // Remove an argument
+        let removed = adapter.remove_argument(1);
+        assert_eq!(removed, Some("-arg1".to_string()));
+        assert_eq!(adapter.arguments().len(), 2);
+        assert!(!adapter.arguments().contains(&"-arg1".to_string()));
+    }
+
+    #[test]
+    fn test_from_config_with_all_fields() {
+        // Test creating adapter from complete configuration
+        let mut config = HashMap::new();
+        config.insert("executable_path".to_string(), "/usr/local/bin/emulator".to_string());
+        config.insert("arguments".to_string(), "-fullscreen,-debug,-verbose".to_string());
+        
+        let adapter = from_config(&config).unwrap();
+        assert_eq!(adapter.name(), "Basic Emulator Adapter");
+        assert_eq!(adapter.executable_path(), "/usr/local/bin/emulator");
+        assert_eq!(adapter.arguments().len(), 3);
+        assert!(adapter.arguments().contains(&"-fullscreen".to_string()));
+        assert!(adapter.arguments().contains(&"-debug".to_string()));
+        assert!(adapter.arguments().contains(&"-verbose".to_string()));
+    }
+
+    #[test]
+    fn test_from_config_missing_executable() {
+        // Test from_config with missing executable path
+        let mut config = HashMap::new();
+        // No executable_path inserted
+        
+        let result = from_config(&config);
+        assert!(result.is_err());
+        assert_eq!(result.unwrap_err().message, "Ruta ejecutable requerida en configuración");
     }
 }

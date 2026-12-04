@@ -434,4 +434,73 @@ mod tests {
         assert_eq!(loaded_game.cover_path(), Some("/covers/test.png"));
         assert!(loaded_game.is_custom_cover);
     }
+
+    #[test]
+    fn test_catalog_console_with_custom_cover() {
+        // Test that a console can have games with custom covers and categories
+        let mut catalog = Catalog::new();
+        let mut console = Console::new("NES".to_string(), Category::Nes);
+        let mut game = CatalogGame::from_filename("Super Mario Bros.sfc", Category::Nes);
+        game.set_cover("/covers/mario.png".to_string(), true);
+        console.add_game(game);
+        catalog.add_console(console);
+
+        // Verify cover and category
+        let loaded_console = catalog.get_console("NES").unwrap();
+        let loaded_game = loaded_console.get_game("Super Mario Bros.sfc").unwrap();
+        assert_eq!(loaded_game.category_display(), "NES");
+        assert_eq!(loaded_game.cover_path(), Some("/covers/mario.png"));
+        assert!(loaded_game.is_custom_cover);
+    }
+
+    #[test]
+    fn test_catalog_organization_multiple_consoles() {
+        // Test organization of games across multiple consoles with different categories
+        let mut catalog = Catalog::new();
+
+        // NES console
+        let mut nes = Console::new("NES".to_string(), Category::Nes);
+        nes.add_game(CatalogGame::from_filename("Super Mario World.sfc", Category::Nes));
+        nes.add_game(CatalogGame::from_filename("The Legend of Zelda.smc", Category::Nes));
+        catalog.add_console(nes);
+
+        // SNES console
+        let mut snes = Console::new("Super Nintendo".to_string(), Category::Snes);
+        snes.add_game(CatalogGame::from_filename("Donkey Kong Country.sfc", Category::Snes));
+        snes.add_game(CatalogGame::from_filename("Final Fantasy VI.sfc", Category::Snes));
+        catalog.add_console(snes);
+
+        // Verify consoles exist and have correct game counts
+        assert_eq!(catalog.console_names().len(), 2);
+        let nes_console = catalog.get_console("NES").unwrap();
+        assert_eq!(nes_console.count(), 2);
+        let snes_console = catalog.get_console("Super Nintendo").unwrap();
+        assert_eq!(snes_console.count(), 2);
+
+        // Verify search across consoles
+        let results = catalog.search("Mario");
+        assert_eq!(results.len(), 1);
+    }
+
+    #[test]
+    fn test_catalog_all_games_with_covers() {
+        // Test that all games across consoles can be retrieved with their cover info
+        let mut catalog = Catalog::new();
+
+        let mut console = Console::new("Test".to_string(), Category::Other);
+        let mut game1 = CatalogGame::from_filename("Game1.sfc", Category::Other);
+        game1.set_cover("/covers/g1.png".to_string(), true);
+        let mut game2 = CatalogGame::from_filename("Game2.sfc", Category::Other);
+        game2.set_cover("/covers/g2.png".to_string(), false);
+        console.add_game(game1);
+        console.add_game(game2);
+        catalog.add_console(console);
+
+        let all = catalog.all_games();
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0].cover_path(), Some("/covers/g1.png"));
+        assert!(all[0].is_custom_cover);
+        assert_eq!(all[1].cover_path(), Some("/covers/g2.png"));
+        assert!(!all[1].is_custom_cover);
+    }
 }
