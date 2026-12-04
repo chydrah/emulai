@@ -4,24 +4,24 @@
 
 Emulai es un proyecto de aplicación de escritorio en Rust para Windows 11 de 64 bits. Su objetivo es organizar una biblioteca local de ROMs y abrir cada juego con un emulador instalado y configurado por el usuario.
 
-**Estado actual:** última versión publicada, **0.1.0-alpha.1**.
+**Estado actual:** última versión publicada, **0.1.0-alpha.2**.
 
 ## Métricas del proyecto
 
 | Métrica | Valor |
 |---|---:|
-| Líneas de código Rust de la aplicación | 462 |
-| Tokens de IA registrados en total | 16.787.734 |
+| Líneas de código Rust de la aplicación | 1.080 |
+| Tokens de IA registrados en total | 53.071.668 |
 
 | Modelo | Tokens registrados |
 |---|---:|
-| Nemotron 3.5 Lightning · OpenRouter | 16.731.227 |
+| Nemotron 3.5 Lightning · OpenRouter | 53.015.161 |
 | Qwen3 1.7B · Ollama | 56.137 |
 | Nemotron 3.5 Embed 1B · OpenRouter | 360 |
 | Gemma 4 26B A4B · OpenRouter | 10 |
-| **Total** | **16.787.734** |
+| **Total** | **53.071.668** |
 
-Código medido en el commit **fa4e27147b15**. Corte de telemetría: **04/12/2026 09:20:03, hora de Madrid**. La cobertura de la medición puede ser parcial.
+Código medido en el commit **6426b5d6666d**. Corte de telemetría: **04/12/2026 13:35:02, hora de Madrid**. La cobertura de la medición puede ser parcial.
 
 ## Planteamiento
 
