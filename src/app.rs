@@ -5,7 +5,7 @@
 use std::fmt;
 
 // Version of the Emulai application.
-pub const VERSION: &str = "0.1.0-alpha.1";
+pub const VERSION: &str = "0.1.0-alpha.2";
 
 // Application languages static array.
 const EMULAI_LANGUAGES: &[&str] = &["Español", "English"];

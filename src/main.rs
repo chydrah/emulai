@@ -5,6 +5,7 @@
 mod app;
 mod adapter;
 mod lang;
+mod catalog;
 mod test;
 
 use app::EmulaiApp;
@@ -24,13 +25,13 @@ const EMULAI_LOGO: &str = r#"   ▄▄▄▄▄▄▄▄▄▄▄
 fn main() -> Result<(), Box<dyn Error>> {
     // Check for --version flag first
     if std::env::args().any(|arg| arg == "--version") {
-        println!("emulai 0.1.0-alpha.1");
+        println!("emulai 0.1.0-alpha.2");
         return Ok(());
     }
 
     // Display the logo at startup
     println!("{}", EMULAI_LOGO);
-    println!("emulai 0.1.0-alpha.1");
+    println!("emulai 0.1.0-alpha.2");
     println!();
 
     // Initialize the application

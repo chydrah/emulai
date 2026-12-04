@@ -197,8 +197,8 @@ mod core_tests {
             .expect("No se pudo ejecutar el binario emulai");
         let stdout = String::from_utf8_lossy(&output.stdout);
         assert!(
-            stdout.contains("0.1.0-alpha.1"),
-            "Expected binary version output to contain '0.1.0-alpha.1', got: {}",
+            stdout.contains("0.1.0-alpha.2"),
+            "Expected binary version output to contain '0.1.0-alpha.2', got: {}",
             stdout
         );
         assert!(output.status.success(), "emulai --version should exit with success");
