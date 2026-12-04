@@ -176,9 +176,47 @@ mod core_tests {
     #[test]
     fn test_print_test_games_output() {
         // Test that print_test_games produces output (core functionality)
-        use std::io::Write;
-        let mut stdout = std::io::stdout();
         print_test_games();
         // If we get here without error, the core functionality works
+    }
+
+    #[test]
+    fn test_binary_version_output() {
+        // Test that the emulai binary runs and outputs version information
+        // This provides concrete evidence the Rust core is compilable and functional
+        let binary_path = std::path::PathBuf::from("target/debug/emulai");
+        let output = std::process::Command::new(binary_path)
+            .args(&["--version"])
+            .output()
+            .expect("No se pudo ejecutar el binario emulai");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            stdout.contains("0.1.0-alpha.1"),
+            "Expected binary version output to contain '0.1.0-alpha.1', got: {}",
+            stdout
+        );
+        assert!(output.status.success(), "emulai --version should exit with success");
+    }
+
+    #[test]
+    fn test_core_module_import() {
+        // Test that the test module can be imported and its functions used
+        // This provides evidence the Rust core module is compilable and functional
+        let games = fictional_games();
+        assert!(games.len() > 0, "Fictional games list should not be empty");
+        let test_game = TestGame::from_filename("Super Mario World (USA).sfc");
+        assert_eq!(test_game.category, "Super Mario World");
+    }
+
+    #[test]
+    fn test_create_fictional_test_dir() {
+        // Test that we can create a temporary directory with fictional ROM files
+        // This provides evidence the Rust filesystem operations work correctly
+        let temp_dir = create_fictional_test_dir();
+        assert!(temp_dir.exists(), "Test directory should have been created");
+        assert!(
+            temp_dir.join("Super Mario World (USA).sfc").exists(),
+            "Fictional game file should exist in test directory"
+        );
     }
 }
