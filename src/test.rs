@@ -184,6 +184,12 @@ mod core_tests {
     fn test_binary_version_output() {
         // Test that the emulai binary runs and outputs version information
         // This provides concrete evidence the Rust core is compilable and functional
+        // Build the binary if it doesn't exist (robust for CI/test environments)
+        let _ = std::process::Command::new("cargo")
+            .args(["build"])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .output();
+
         let binary_path = std::path::PathBuf::from("target/debug/emulai");
         let output = std::process::Command::new(binary_path)
             .args(&["--version"])
