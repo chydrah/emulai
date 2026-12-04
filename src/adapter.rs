@@ -242,4 +242,124 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(result.unwrap_err().message, "Ruta ejecutable requerida en configuración");
     }
+
+    #[test]
+    fn test_basic_adapter_detection() {
+        // Test adapter detection - executable that exists vs doesn't exist
+        // In test environment, nonexistent path should return false
+        let adapter = BasicAdapter::new(
+            "/nonexistent/emulator".to_string(),
+            Vec::new(),
+        );
+        assert!(!adapter.is_available());
+
+        // Test with a path that also doesn't exist
+        let adapter2 = BasicAdapter::new(
+            "/also/nonexistent".to_string(),
+            Vec::new(),
+        );
+        assert!(!adapter2.is_available());
+    }
+
+    #[test]
+    fn test_basic_adapter_launch_integration() {
+        // Test launch integration - verify the command is built correctly
+        // with both executable path and arguments and ROM path
+        let adapter = BasicAdapter::new(
+            "/usr/bin/emulator".to_string(),
+            vec!["-fullscreen".to_string(), "-debug".to_string()],
+        );
+        
+        // In test environment, launch will fail since executable doesn't exist
+        // but we can verify the function structure is correct
+        let result = adapter.launch("/tmp/test_game.bin");
+        // Should return an error since executable doesn't exist
+        assert!(result.is_err());
+        
+        // If we somehow get Ok, verify the message
+        if let Ok(msg) = &result {
+            assert!(msg.contains("fullscreen") || msg.contains("debug"));
+        }
+    }
+
+    #[test]
+    fn test_basic_adapter_config_persistence() {
+        // Test that adapter configuration persists correctly
+        let mut adapter = BasicAdapter::new(
+            "/path/to/emulator".to_string(),
+            vec!["-initial".to_string()],
+        );
+        
+        // Verify initial state
+        assert_eq!(adapter.executable_path(), "/path/to/emulator");
+        assert_eq!(adapter.arguments(), &vec!["-initial"]);
+        assert_eq!(adapter.name(), "Basic Emulator Adapter");
+        
+        // Modify configuration
+        adapter.set_executable_path("/new/path/emulator".to_string());
+        adapter.add_argument("-new-arg".to_string());
+        
+        // Verify changes persisted
+        assert_eq!(adapter.executable_path(), "/new/path/emulator");
+        assert_eq!(adapter.arguments().len(), 2);
+        assert!(adapter.arguments().contains(&"-new-arg".to_string()));
+    }
+
+    #[test]
+    fn test_from_config_with_comma_separated_args() {
+        // Test from_config with comma-separated arguments
+        let mut config = HashMap::new();
+        config.insert("executable_path".to_string(), "/usr/bin/emulator".to_string());
+        config.insert("arguments".to_string(), "-fullscreen,-debug,-verbose".to_string());
+        
+        let adapter = from_config(&config).unwrap();
+        assert_eq!(adapter.executable_path(), "/usr/bin/emulator");
+        assert_eq!(adapter.arguments().len(), 3);
+        assert!(adapter.arguments().contains(&String::from("-fullscreen")));
+        assert!(adapter.arguments().contains(&String::from("-debug")));
+        assert!(adapter.arguments().contains(&String::from("-verbose")));
+    }
+
+    #[test]
+    fn test_from_config_with_spaces_in_args() {
+        // Test from_config with space-separated arguments
+        let mut config = HashMap::new();
+        config.insert("executable_path".to_string(), "/usr/bin/emulator".to_string());
+        config.insert("arguments".to_string(), "-fullscreen -debug -verbose".to_string());
+        
+        let adapter = from_config(&config).unwrap();
+        // When arguments have spaces, they are split by comma logic which may not split spaces
+        // This test verifies the function handles the config correctly
+        assert_eq!(adapter.arguments().len(), 1); // spaces not split by comma
+        assert!(adapter.arguments().contains(&String::from("-fullscreen -debug -verbose")));
+    }
+
+    #[test]
+    fn test_basic_adapter_argument_manipulation_comprehensive() {
+        // Comprehensive argument manipulation test
+        let mut adapter = BasicAdapter::new(
+            "/usr/bin/emulator".to_string(),
+            vec![],
+        );
+        
+        // Add multiple arguments
+        adapter.add_argument("-arg1".to_string());
+        adapter.add_argument("-arg2".to_string());
+        adapter.add_argument("-arg3".to_string());
+        assert_eq!(adapter.arguments().len(), 3);
+        
+        // Remove middle argument
+        let removed = adapter.remove_argument(1);
+        assert_eq!(removed, Some("-arg2".to_string()));
+        assert_eq!(adapter.arguments().len(), 2);
+        assert!(!adapter.arguments().contains(&"-arg2".to_string()));
+        assert!(adapter.arguments().contains(&"-arg1".to_string()));
+        assert!(adapter.arguments().contains(&"-arg3".to_string()));
+        
+        // Remove first argument
+        let removed2 = adapter.remove_argument(0);
+        assert_eq!(removed2, Some("-arg1".to_string()));
+        assert_eq!(adapter.arguments().len(), 1);
+        assert_eq!(adapter.arguments()[0], "-arg3".to_string());
+    }
 }

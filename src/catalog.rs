@@ -228,6 +228,14 @@ impl Catalog {
             .collect()
     }
 
+    // Searches for games by category.
+    pub fn search_with_category(&self, category: Category) -> Vec<&CatalogGame> {
+        self.all_games()
+            .into_iter()
+            .filter(|g| g.category == category)
+            .collect()
+    }
+
     // Saves the catalog to a simple text file format.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         use std::io::Write;
@@ -254,13 +262,33 @@ impl Catalog {
         let content = std::fs::read_to_string(path)?;
         let mut catalog = Catalog::new();
         let mut current_console_name: Option<String> = None;
+        let mut current_console_category: Option<Category> = None;
 
         for line in content.lines() {
             if line.starts_with("CONSOLE:") {
                 let name = &line[8..];
-                let console = Console::new(name.to_string(), Category::Pc);
+                // Use the category from the CATEGORY line if available, otherwise default to Pc
+                let cat = if let Some(cat) = current_console_category {
+                    cat
+                } else {
+                    Category::Pc
+                };
+                let console = Console::new(name.to_string(), cat);
                 catalog.add_console(console);
                 current_console_name = Some(name.to_string());
+                // Reset category after creating console - the CATEGORY line will set it
+                current_console_category = None;
+            }
+            else if line.starts_with("CATEGORY:") {
+                if current_console_name.is_some() {
+                    current_console_category = Some(Category::from(line[9..].trim()));
+                    // Update the last console's category since Console doesn't have a setter
+                    if let Some(cons_name) = &current_console_name {
+                        if let Some(cons) = catalog.get_console_mut(cons_name) {
+                            cons.category = current_console_category.as_ref().unwrap().clone();
+                        }
+                    }
+                }
             }
             else if line.starts_with("GAME:") && current_console_name.is_some() {
                 let parts: Vec<&str> = line[5..].splitn(4, ':').collect();
